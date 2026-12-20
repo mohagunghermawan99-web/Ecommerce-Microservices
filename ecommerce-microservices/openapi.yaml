@@ -1,0 +1,268 @@
+openapi: 3.0.3
+info:
+  title: E-Commerce Microservices API
+  description: Kontrak REST API untuk Service Katalog Produk, Pesanan, dan Pembayaran melalui API Gateway.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8020
+    description: API Gateway Utama
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Produk:
+      type: object
+      required: [nama_produk, harga, stok]
+      properties:
+        id:
+          type: integer
+          example: 1
+        nama_produk:
+          type: string
+          example: "Keyboard Mechanical"
+        deskripsi:
+          type: string
+          example: "Keyboard switch coklat"
+        harga:
+          type: number
+          example: 450000
+        stok:
+          type: integer
+          example: 10
+    Pesanan:
+      type: object
+      required: [produk_id, jumlah]
+      properties:
+        id:
+          type: integer
+          example: 101
+        user_id:
+          type: integer
+          example: 5
+        produk_id:
+          type: integer
+          example: 1
+        jumlah:
+          type: integer
+          example: 2
+        total_harga:
+          type: number
+          example: 900000
+        status:
+          type: string
+          example: "PENDING"
+    Pembayaran:
+      type: object
+      required: [pesanan_id, metode_pembayaran, nominal]
+      properties:
+        id:
+          type: integer
+          example: 501
+        pesanan_id:
+          type: integer
+          example: 101
+        metode_pembayaran:
+          type: string
+          example: "TRANSFER_BANK"
+        nominal:
+          type: number
+          example: 900000
+        status_bayar:
+          type: string
+          example: "SUCCESS"
+
+paths:
+  /produk:
+    get:
+      summary: Ambil semua daftar produk
+      responses:
+        '200':
+          description: Berhasil mengambil daftar produk
+    post:
+      summary: Tambah produk baru
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Produk'
+      responses:
+        '201':
+          description: Produk berhasil dibuat
+        '400':
+          description: Data input tidak valid
+
+  /produk/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    get:
+      summary: Detail produk berdasarkan ID
+      responses:
+        '200':
+          description: Produk ditemukan
+        '404':
+          description: Produk tidak ditemukan
+    put:
+      summary: Update data produk
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Produk'
+      responses:
+        '200':
+          description: Produk berhasil diperbarui
+        '404':
+          description: Produk tidak ditemukan
+    delete:
+      summary: Hapus produk
+      responses:
+        '204':
+          description: Produk berhasil dihapus
+        '404':
+          description: Produk tidak ditemukan
+
+  /pesanan:
+    get:
+      summary: Ambil daftar pesanan
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Berhasil mengambil daftar pesanan
+        '401':
+          description: Token JWT tidak ada atau tidak valid
+    post:
+      summary: Buat pesanan baru (memanggil Service Katalog)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Pesanan'
+      responses:
+        '201':
+          description: Pesanan berhasil dibuat
+        '401':
+          description: Unauthorized
+
+  /pesanan/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    get:
+      summary: Detail pesanan berdasarkan ID
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Pesanan ditemukan
+        '401':
+          description: Unauthorized
+        '404':
+          description: Pesanan tidak ditemukan
+    put:
+      summary: Update pesanan
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Pesanan diperbarui
+    delete:
+      summary: Hapus/batalkan pesanan
+      security:
+        - BearerAuth: []
+      responses:
+        '204':
+          description: Pesanan dibatalkan
+
+  /pembayaran:
+    get:
+      summary: Ambil daftar pembayaran
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Berhasil mengambil data pembayaran
+        '401':
+          description: Unauthorized
+    post:
+      summary: Proses pembayaran baru (memanggil Service Pesanan)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Pembayaran'
+      responses:
+        '201':
+          description: Pembayaran berhasil dicatat
+        '401':
+          description: Unauthorized
+
+  /pembayaran/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    get:
+      summary: Detail pembayaran
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Detail pembayaran ditemukan
+        '404':
+          description: Pembayaran tidak ditemukan
+    delete:
+      summary: Hapus data pembayaran
+      security:
+        - BearerAuth: []
+      responses:
+        '204':
+          description: Data pembayaran dihapus
+
+  /pembayaran/{id}/status:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    put:
+      summary: Update status pembayaran
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status_bayar:
+                  type: string
+                  example: "SUCCESS"
+      responses:
+        '200':
+          description: Status pembayaran berhasil diubah
+        '401':
+          description: Token JWT kedaluwarsa atau tidak valid
